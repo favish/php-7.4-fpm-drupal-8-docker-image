@@ -1,5 +1,9 @@
 FROM php:7.4.33-fpm-bullseye
 
+# Debian 11 (bullseye) is end of life, and its security packages have moved to the Debian archive
+RUN sed -i 's#http://\(deb\|security\).debian.org/debian-security#http://archive.debian.org/debian-security#' /etc/apt/sources.list \
+    && grep -q 'archive.debian.org/debian-security' /etc/apt/sources.list
+
 # Install general debian packages and php extensions
 RUN apt-get update \
     && apt-get install -y \
