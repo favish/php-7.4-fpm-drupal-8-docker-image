@@ -27,8 +27,17 @@ when running Docker for Mac.
 ### History
 
 This repo was previously included in a [mono repo](https://github.com/favish/docker-images) and the last published
-tag with that repo was `php-7.4-fpm_drupal-8_1.1.0`. The CircleCI build process continues to publish versions to the same image
+tag with that repo was `php-7.4-fpm_drupal-8_1.1.0`. New versions are still published to the same image
 on [Dockerhub](https://hub.docker.com/r/favish/php-7.4-fpm-drupal-8). The first tag published with this repo is `2.0.0`.
+
+### Publishing
+
+GitHub Actions (`.github/workflows/publish.yml`) builds the image. Push a git tag with the new version, such as `3.0.6`,
+to publish `favish/php-7.4-fpm-drupal-8:3.0.6` to Docker Hub. Pull requests and manual runs build and check the image
+without publishing it.
+
+Publishing needs the `DOCKERHUB_TOKEN` repository secret: a Docker Hub access token for the `favishdev` account with
+Read & Write access.
 
 ### Release Notes
 v3.0.5 - Simplify php extensions and remove need for standalone xdebug image

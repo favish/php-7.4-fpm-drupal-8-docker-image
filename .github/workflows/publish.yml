@@ -1,0 +1,62 @@
+name: Build and publish Docker image
+
+# Pushing a git tag builds the image and publishes it to Docker Hub as
+# favish/php-7.4-fpm-drupal-8:<git tag>. Pull requests and manual runs build
+# and check the image without publishing it. Manual runs also log in to Docker
+# Hub, which checks that the token still works.
+#
+# Publishing requires the repository secret DOCKERHUB_TOKEN (a Docker Hub
+# access token for the favishdev account).
+on:
+  push:
+    tags:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: favish/php-7.4-fpm-drupal-8:${{ github.event_name == 'push' && github.ref_name || 'test' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          username: favishdev
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}
+
+      # The Dockerfile downloads the latest extension installer, so a rebuild
+      # can change without a commit here.
+      - name: Check PHP and its extensions
+        run: |
+          docker run --rm "$IMAGE" php -v
+          modules=$(docker run --rm "$IMAGE" php -m)
+          echo "$modules"
+          for ext in xdebug gd mbstring mysqli "Zend OPcache" PDO pdo_mysql \
+            pdo_pgsql zip imagick redis bcmath mongodb blackfire grpc protobuf; do
+            grep -qix "$ext" <<<"$modules" || { echo "::error::Missing PHP extension: $ext"; exit 1; }
+          done
+          docker run --rm "$IMAGE" php-fpm -t
+
+      - name: Publish to Docker Hub
+        if: github.event_name == 'push'
+        run: docker push "$IMAGE"
